@@ -55,3 +55,7 @@ CREATE TABLE IF NOT EXISTS purchases (
     FOREIGN KEY (buyer_id) REFERENCES users(id),
     FOREIGN KEY (course_id) REFERENCES courses(id)
 );
+CREATE TABLE IF NOT EXISTS admins (
+    user_id INT UNSIGNED PRIMARY KEY,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
