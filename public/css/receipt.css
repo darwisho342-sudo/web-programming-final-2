@@ -1,0 +1,2 @@
+.receipt{max-width:680px;margin:auto}
+@media print{header,.actions,[role=status]{display:none}body,.receipt{background:white;color:black;box-shadow:none;border:0}}

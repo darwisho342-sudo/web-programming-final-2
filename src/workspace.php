@@ -11,6 +11,7 @@ function workspace(string $title, ?array $user = null): void {
         $links['cart.php']='Cart';
         $links['orders.php']='Purchases';
         if (is_file(__DIR__.'/../public/library.php')) $links['library.php']='Library';
+        $links['profile.php']='Profile';
         if ($user['admin']) $links['admin.php']='Admin';
     }
 ?>

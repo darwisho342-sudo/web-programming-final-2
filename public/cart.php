@@ -16,12 +16,24 @@ if (submitted()) {
         case 'remove':
             query('DELETE FROM cart_items WHERE buyer_id=? AND course_id=?',[$buyer,$course]);
             go('cart.php','Course removed.');
+        case 'apply':
+            $code=strtoupper(post('code'));
+            if (!query('SELECT 1 FROM coupons WHERE code=? AND active=1',[$code])->fetchColumn()) {
+                go('cart.php','That coupon is invalid or inactive.');
+            }
+            $_SESSION['coupon']=$code;
+            go('cart.php','Coupon applied.');
+        case 'clear':
+            unset($_SESSION['coupon']);
+            go('cart.php','Coupon removed.');
         case 'checkout':
             checkout($buyer,post('version'));
         default: fail(400,'Invalid cart action.');
     }
 }
 $rows = cartRows($buyer);
+$coupon=activeCoupon();
+$total=array_sum(array_map(fn($row)=>amountDue($row,$coupon),$rows));
 $choices = query("SELECT id,title,price FROM courses c WHERE status='published' AND seller_id<>?
     AND NOT EXISTS(SELECT 1 FROM purchases WHERE buyer_id=? AND course_id=c.id)
     AND NOT EXISTS(SELECT 1 FROM cart_items WHERE buyer_id=? AND course_id=c.id)
@@ -45,9 +57,20 @@ workspace('Cart',$user);
 <?php endif ?></section>
 <aside class="panel"><h2>Order summary</h2>
 <?php if (in_array(0,array_column($rows,'available'))): ?><p>Remove unavailable items before checkout.</p>
-<?php else: ?><div class="heading">Total <strong><?= money((int)array_sum(array_column($rows,'cents'))) ?></strong></div>
+<?php else: ?>
+<?php if ($rows): ?>
+<form method="post" class="stack"><?= csrf() ?>
+<?php if ($coupon): ?>
+<strong><?= esc($coupon['code']) ?> · <?= $coupon['percent_off'] ?>% off</strong>
+<span>Discount −<?= money((int)array_sum(array_column($rows,'cents'))-$total) ?></span>
+<button class="quiet" name="action" value="clear">Remove coupon</button>
+<?php else: ?>
+<label>Coupon code<input name="code" required maxlength="24"></label>
+<button class="quiet" name="action" value="apply">Apply coupon</button>
+<?php endif ?></form><?php endif ?>
+<div class="heading">Total <strong><?= money($total) ?></strong></div>
 <p>Simulated checkout. No real payment will be taken.</p>
-<form method="post"><?= csrf() ?><input type="hidden" name="version" value="<?= cartVersion($rows) ?>">
-<button name="action" value="checkout" <?= !$rows?'disabled':'' ?>>Complete purchase</button></form>
+<form method="post"><?= csrf() ?><input type="hidden" name="version" value="<?= cartVersion($rows,$coupon) ?>">
+<button name="action" value="checkout" <?= !$rows?'disabled':'' ?>><?= $rows && !$total?'Enroll for free':'Complete purchase' ?></button></form>
 <?php endif ?></aside></div>
 <?php endWorkspace(); ?>

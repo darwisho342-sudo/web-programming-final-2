@@ -29,14 +29,14 @@ if (submitted()) {
             }
         }
     } else {
-        $row = query('SELECT id,password_hash FROM users WHERE email=?',[$email])->fetch();
+        $row = query('SELECT id,password_hash,session_version FROM users WHERE email=? AND suspended=0',[$email])->fetch();
         if (!$row || !password_verify($password,$row['password_hash'])) {
             $error = 'Incorrect email or password.';
         } else $id = $row['id'];
     }
     if (isset($id)) {
         session_regenerate_id(true);
-        $_SESSION = ['user_id'=>$id,'csrf'=>bin2hex(random_bytes(32))];
+        $_SESSION = ['user_id'=>$id,'version'=>$row['session_version'] ?? 0,'csrf'=>bin2hex(random_bytes(32))];
         go('seller.php');
     }
 }

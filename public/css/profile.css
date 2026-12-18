@@ -1,0 +1,5 @@
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px;align-items:start}
+.avatar{display:grid;place-items:center;width:82px;height:82px;border-radius:50%;object-fit:cover;background:var(--soft);color:var(--accent);font-size:36px;font-weight:bold}
+.settings meter{width:100%}
+.settings input[type=checkbox]{width:auto}
+.settings .row{display:flex}
