@@ -1,0 +1,4 @@
+.editor{max-width:720px;margin:auto}
+.editor h1{margin-top:24px}
+.editor details{border-top:1px solid var(--line);padding-top:20px}
+.editor summary{margin-bottom:12px}
