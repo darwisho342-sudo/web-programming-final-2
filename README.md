@@ -41,5 +41,3 @@ Both accounts can buy and sell. Use these credentials only in a local demonstrat
 Each person tests their own work and reviews the other branch. Merge shared dependencies into main before starting dependent features. Keep individual commits focused on one working change.
 
 For the demonstration, publish a Java course as Maya. As Sam, find it by search, open the preview, verify full content is locked and editing is forbidden, then purchase it. Sign out and back in to confirm library access persists.
-
-[Ziad's first task](docs/ziad-catalog.md)
