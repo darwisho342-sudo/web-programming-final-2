@@ -14,7 +14,7 @@ Get-Content database/schema.sql | & "$xampp\mysql\bin\mysql.exe" --host=127.0.0.
 
 The default local database login is root with an empty password. For a custom login use the corresponding MySQL client options and set DB_USER and DB_PASSWORD for PHP. Keep credentials out of Git.
 
-Run the following and open http://127.0.0.1:8082/account.php. On an existing installation rerun schema.sql once to add the admins table. The schema preserves existing data.
+Run the following and open http://127.0.0.1:8082/account.php. On an existing XAMPP installation rerun the schema command above before opening the updated workspace. It adds the profile, account status, moderation, receipt, coupon and sign-in fields without clearing existing data. The conditional ALTER statements target MariaDB, tested on 10.11. Skip the seed command if your database already has users.
 
 ```powershell
 & "$xampp\php\php.exe" -S 127.0.0.1:8082 -t public
@@ -56,6 +56,15 @@ $email = Read-Host 'Registered account email'
 ```
 
 Refresh the dashboard. Admins can review published listings and archive them. A display name alone never grants access.
+
+## Workspace features
+
+- **Profile** supports name, email, password and photo changes. To change the email or password, enter the current password. Sessions expire after 30 minutes of inactivity. Five failed sign-ins for an email and IP address trigger a temporary limit within a 15-minute window.
+- **Dashboard** filters listings by title and status. Copy details starts a draft without copying lessons. Restoring a listing returns it to draft. An administrator must restore moderated listings.
+- **Listing editor** keeps a recovery copy in this browser for each account and listing, including one new-course slot. Save draft or publish to update the database. Discard the backup on a shared device before leaving.
+- **Sales reports** shows the last 14 days, 12 weeks or 12 months, including the current period. Download the selected period as CSV.
+- **Admin** manages accounts, subjects, listings and percentage coupons and shows purchase records. Admins cannot suspend another administrator. Coupons apply across the marketplace until disabled.
+- **Cart** applies one coupon per order and rounds the discounted price of each item to cents. Free orders still create enrollments. Open Purchases to print receipts. Earlier purchases have individual receipts because the previous database did not record order groups.
 
 ## Integration points for Ziad
 

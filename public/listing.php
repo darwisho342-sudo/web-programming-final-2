@@ -31,6 +31,7 @@ if (submitted()) {
         } else {
             query('INSERT INTO courses (title,category_id,description,price,status,seller_id) VALUES (?,?,?,?,?,?)',$args);
         }
+        $_SESSION['saved_listing']=$id;
         go('seller.php',$action==='draft'?'Draft saved.':'Course published.');
     }
 }
@@ -39,7 +40,7 @@ workspace($title,$user);
 ?>
 <section class="panel editor"><a href="seller.php">← Dashboard</a><h1><?= $title ?></h1>
 <?php if ($error): ?><p role="alert"><?= esc($error) ?></p><?php endif ?>
-<form method="post" class="stack"><?= csrf() ?>
+<form method="post" class="stack" id="listing" data-draft="<?= $user['id'].'-'.$id ?>"><?= csrf() ?>
 <label>Course title<input name="title" maxlength="150" required value="<?= esc($course['title']) ?>"></label>
 <label>Subject<select name="category_id" required><option value="">Select a subject</option>
 <?php foreach ($categories as $key=>$name): ?>
@@ -47,10 +48,17 @@ workspace($title,$user);
 <?php endforeach ?></select></label>
 <label>Description<textarea name="description" rows="5" required maxlength="5000"><?= esc($course['description']) ?></textarea></label>
 <label>Price (USD)<input type="number" name="price" required min="0" max="999999.99" step="0.01" value="<?= esc($course['price']) ?>"></label>
+<details open><summary>Publishing checklist</summary>
+<ul id="checklist"><li>Title, subject, description and price</li></ul>
+<small>Check your course materials before publishing.</small></details>
+<small id="backup" aria-live="polite"></small>
+<div id="recover" hidden><button type="button" id="restore">Restore unsaved changes</button>
+<button type="button" class="quiet" id="discard">Discard backup</button></div>
 <div class="row"><button name="action" value="draft" class="quiet"><?= $course['status']==='published'?'Move to draft':'Save draft' ?></button>
 <button name="action" value="published"><?= $course['status']==='published'?'Save changes':'Publish' ?></button></div>
 </form>
 <?php if ($id): ?><details><summary>Remove listing</summary><p>This hides it from the marketplace. Buyers keep their materials.</p>
 <form method="post"><?= csrf() ?><button class="danger" name="action" value="archive">Confirm removal</button></form></details><?php endif ?>
 </section>
+<script src="js/drafts.js"></script>
 <?php endWorkspace(); ?>

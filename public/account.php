@@ -29,10 +29,19 @@ if (submitted()) {
             }
         }
     } else {
+        $key=hash('sha256',$email.'|'.$_SERVER['REMOTE_ADDR']);
+        query('DELETE FROM login_limits WHERE started < NOW() - INTERVAL 15 MINUTE');
+        if (query('SELECT attempts FROM login_limits WHERE fingerprint=?',[$key])->fetchColumn()>=5) {
+            fail(429,'Too many failed sign-ins. Try again in 15 minutes.');
+        }
         $row = query('SELECT id,password_hash,session_version FROM users WHERE email=? AND suspended=0',[$email])->fetch();
         if (!$row || !password_verify($password,$row['password_hash'])) {
+            query('INSERT INTO login_limits VALUES (?,1,NOW()) ON DUPLICATE KEY UPDATE attempts=attempts+1',[$key]);
             $error = 'Incorrect email or password.';
-        } else $id = $row['id'];
+        } else {
+            query('DELETE FROM login_limits WHERE fingerprint=?',[$key]);
+            $id=$row['id'];
+        }
     }
     if (isset($id)) {
         session_regenerate_id(true);

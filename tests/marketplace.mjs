@@ -83,4 +83,69 @@ await seller('listing.php',listing,303);
 const second=(await seller('seller.php')).match(/listing.php\?id=(\d+)/)[1];
 await seller('listing.php?id='+second,{action:'archive'},303);
 assert.doesNotMatch(await seller('seller.php'),new RegExp(listing.title));
+// Profile and authentication
+await buyer('profile.php',{action:'profile',name:'Reader',email:account('buyer').email},303);
+assert.match(await buyer('profile.php'),/Reader/);
+assert.match(await buyer('profile.php',{action:'profile',name:'Reader',email:account('other').email}),/current password/);
+await buyer('profile.php',{action:'password',current:account('buyer').password,password:'NewPassword42!',confirm:'NewPassword42!'},303);
+await buyer('seller.php');
+await buyer('account.php',{action:'logout'},303);
+await buyer('account.php');
+await buyer('account.php',{email:account('buyer').email,password:'NewPassword42!'},303);
+await buyer('cart.php');
+
+// Sales history and permissions
+for (const period of ['day','week','month']) {
+    assert.match(await seller('sales.php?period='+period),/\$9\.50/);
+    assert.match(await seller('sales.php?csv=1&period='+period),/9\.50/);
+}
+await seller('seller.php',{action:'restore',course:id},403);
+await seller('seller.php',{action:'restore',course:second},303);
+await seller('seller.php',{action:'copy',course:second},303);
+assert.match(await seller('seller.php?status=draft'),/Copy of Workshop/);
+const people='admin.php?tab=people&q='+account('buyer').email;
+const userId=(await admin(people)).match(/name="id" value="(\d+)"/)[1];
+await admin(people,{action:'suspend',id:userId},303);
+await buyer('orders.php',null,303);
+await buyer('material.php?id=2',null,403);
+await admin(people,{action:'reactivate',id:userId},303);
+await buyer('account.php',{email:account('buyer').email,password:'NewPassword42!'},303);
+await buyer('cart.php');
+
+// Discounted and free checkout
+const coupons='admin.php?tab=coupons';
+const code='SAVE'+timestamp;
+await admin(coupons,{action:'coupon',code,percent:20},303);
+await add(2);
+await buyer('cart.php',{action:'apply',code},303);
+assert.match(await buyer('cart.php'),/\$5\.20/);
+const discounted=await version();
+await admin(coupons,{action:'toggle',code},303);
+await buy(discounted);
+assert.match(await buyer('cart.php'),/cart changed/);
+await admin(coupons,{action:'toggle',code},303);
+await buy(await version());
+const receipt=(await buyer('orders.php')).match(/receipt.php\?order=[A-F0-9]+/g);
+let found=false;
+for (const link of new Set(receipt)) {
+    const text=await buyer(link);
+    if (text.includes(code)) {
+        assert.match(text,/\$5\.20/);
+        found=true;
+    }
+    await seller(link,null,404);
+}
+assert.ok(found);
+await admin(coupons,{action:'coupon',code:'FREE'+timestamp,percent:100},303);
+await add(3);
+await buyer('cart.php',{action:'apply',code:'FREE'+timestamp},303);
+assert.match(await buyer('cart.php'),/Enroll for free/);
+await buy(await version());
+assert.match(await buyer('orders.php'),/\$0\.00/);
+const guest=client();
+await guest('account.php');
+const bad={email:account('unknown').email,password:'Wrong'};
+for(let i=0;i<5;i++) await guest('account.php',bad);
+await guest('account.php',bad,429);
+console.log('Passed profile, reports, restoration, account suspension, coupons, receipts and sign-in limits.');
 console.log('Passed accounts, ownership, moderation, listings, checkout, access and sales tests.');

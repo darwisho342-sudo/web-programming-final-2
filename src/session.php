@@ -26,7 +26,13 @@ function post(string $key): string {
 }
 function fail(int $status, string $message): never {
     http_response_code($status);
-    exit(esc($message));
+    header('Content-Type: text/html; charset=UTF-8');
+    $title=match($status) {403=>'Access denied',404=>'Page not found',429=>'Please wait',default=>'Request failed'};
+    echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+        '<title>',$title,'</title><link rel="stylesheet" href="css/workspace.css"><main><section class="panel">',
+        '<div class="eyebrow">Course Commons · ',$status,'</div><h1>',$title,'</h1><p>',esc($message),
+        '</p><a href="account.php">Return to your account</a></section></main></html>';
+    exit;
 }
 function go(string $page, string $notice = ''): never {
     if ($notice !== '') $_SESSION['notice'] = $notice;

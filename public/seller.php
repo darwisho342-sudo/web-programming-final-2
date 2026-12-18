@@ -27,6 +27,10 @@ $rows = query("SELECT c.*,k.name subject,COUNT(p.buyer_id) sales,COALESCE(SUM(p.
     WHERE c.seller_id=? AND IF(?='',c.status!='archived',c.status=?) AND LOCATE(?,c.title)>0
     GROUP BY c.id ORDER BY c.id DESC",[$id,$filter,$filter,$search])->fetchAll();
 workspace('Dashboard',$user);
+if (isset($_SESSION['saved_listing'])) {
+    echo '<script src="js/drafts.js" data-clear="'.$id.'-'.(int)$_SESSION['saved_listing'].'"></script>';
+    unset($_SESSION['saved_listing']);
+}
 ?>
 <section class="hero"><div class="eyebrow">Seller dashboard</div>
 <h1>Hi, <?= esc(explode(' ', $user['name'])[0]) ?>!</h1>
