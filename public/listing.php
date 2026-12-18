@@ -50,7 +50,7 @@ workspace($title,$user);
 <label>Price (USD)<input type="number" name="price" required min="0" max="999999.99" step="0.01" value="<?= esc($course['price']) ?>"></label>
 <details open><summary>Publishing checklist</summary>
 <ul id="checklist"><li>Title, subject, description and price</li></ul>
-<small>Check your course materials before publishing.</small></details>
+<small><?php if ($id): ?><a href="materials.php?course=<?= $id ?>">Manage lessons and previews</a><?php else: ?>Save a draft first to add lessons and previews.<?php endif ?></small></details>
 <small id="backup" aria-live="polite"></small>
 <div id="recover" hidden><button type="button" id="restore">Restore unsaved changes</button>
 <button type="button" class="quiet" id="discard">Discard backup</button></div>

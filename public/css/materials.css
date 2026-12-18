@@ -1,0 +1,8 @@
+.builder{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;align-items:start}
+.builder [hidden]{display:none}
+.builder .lesson{padding:18px 0;border-top:1px solid var(--line)}
+.lesson .row{padding-top:10px}
+.lesson button{padding:7px 14px}
+.preview{display:flex;align-items:center}
+.preview input{width:20px;height:20px;accent-color:var(--accent)}
+@media(max-width:760px){.builder{grid-template-columns:1fr}}

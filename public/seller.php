@@ -57,6 +57,7 @@ if (isset($_SESSION['saved_listing'])) {
 <?php if ($filter==='archived'): ?>
 <?php if ($c['moderated']): ?>Admin review required<?php else: ?><button name="action" value="restore">Restore draft</button><?php endif ?>
 <?php else: ?>
+<a class="button quiet" href="materials.php?course=<?= $c['id'] ?>">Lessons</a>
 <button class="quiet" name="action" value="copy">Copy details</button>
 <a class="button quiet" href="listing.php?id=<?= $c['id'] ?>">Edit</a><?php endif ?></form>
 </article>
