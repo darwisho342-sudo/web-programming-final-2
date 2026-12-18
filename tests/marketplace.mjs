@@ -1,0 +1,86 @@
+// Run on the dedicated test server with a seeded test database.
+import assert from 'node:assert/strict';
+const base = 'http://127.0.0.1:8083/';
+function client() {
+    let cookie = '', csrf = '';
+    return async (path, data = null, expected = 200) => {
+        const response = await fetch(base + path, {
+            method: data ? 'POST' : 'GET', redirect:'manual',
+            headers:{cookie}, body:data ? new URLSearchParams({csrf,...data}) : undefined
+        });
+        const body = await response.text();
+        assert.equal(response.status, expected, path + ' ' + body.slice(0,250));
+        assert.doesNotMatch(body, /Fatal error|Warning:|Notice:/);
+        cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+        csrf = body.match(/name="csrf" value="([^"]+)"/)?.[1] ?? csrf;
+        return body;
+    };
+}
+const probe = await fetch(base + 'account.php');
+assert.equal(probe.headers.get('x-commons-test'), '1', 'Use the isolated test server');
+const seller=client(), buyer=client(), admin=client();
+const timestamp=Date.now();
+const account = name => ({name,email:name+timestamp+'@example.test',password:'TestDemo42!'});
+const register = 'account.php?mode=register';
+await buyer('account.php');
+await buyer(register,{...account('buyer'),csrf:'invalid'},403);
+await buyer(register,account('buyer'),303);
+await buyer('seller.php');
+await buyer('admin.php',null,403);
+await seller(register);
+assert.match(await seller(register,account('buyer')), /already registered/);
+await seller(register,account('author'),303);
+await seller('listing.php');
+const listing={title:'Workshop '+timestamp,description:'Practice',price:'8.25',category_id:1,action:'draft'};
+await seller('listing.php',listing,303);
+const dashboard=await seller('seller.php');
+const id=dashboard.match(/listing.php\?id=(\d+)/)[1];
+const edit='listing.php?id='+id;
+await buyer(edit,null,403);
+await buyer(edit,{...listing,action:'archive'},403);
+await buyer('cart.php',{action:'add',course:id},303);
+assert.doesNotMatch(await buyer('cart.php'),/name="course" value="/);
+await seller(edit,{...listing,action:'published'},303);
+await seller('cart.php',{action:'add',course:id},303);
+assert.match(await seller('cart.php'),/cannot be added/);
+await buyer('material.php?id=1');
+await buyer('material.php?id=2',null,403);
+const add = course=>buyer('cart.php',{action:'add',course},303);
+await add(id);
+await add(id);
+await add(1);
+const version = async()=> (await buyer('cart.php')).match(/name="version" value="([^"]+)"/)[1];
+const buy = version=>buyer('cart.php',{action:'checkout',version},303);
+const stale=await version();
+await seller(edit,{...listing,price:'9.50',action:'published'},303);
+await buy(stale);
+assert.match(await buyer('cart.php'), /cart changed/);
+assert.match(await buyer('orders.php'), /No purchases/);
+await buyer('cart.php',{action:'remove',course:1},303);
+assert.doesNotMatch(await buyer('cart.php'),/name="course" value="1"/);
+await add(1);
+const current=await version();
+await buy(current);
+await buy(current);
+const orders=await buyer('orders.php');
+assert.equal(orders.split(listing.title).length,2);
+assert.match(orders,/Java for Beginners/);
+await buyer('account.php',{action:'logout'},303);
+await buyer('orders.php',null,303);
+await buyer('account.php');
+await buyer('account.php',account('buyer'),303);
+assert.match(await buyer('material.php?id=2'),/prints 123/);
+await add(1);
+assert.match(await buyer('cart.php'),/cannot be added/);
+await admin('account.php');
+await admin('account.php',{email:'maya@example.test',password:'DemoMaya42!'},303);
+await admin('admin.php');
+await admin('admin.php',{action:'archive',course:id},303);
+assert.doesNotMatch(await seller('seller.php'),new RegExp(listing.title));
+assert.match(await seller('seller.php'),/\$9\.50/);
+assert.match(await buyer('orders.php'),new RegExp(listing.title));
+await seller('listing.php',listing,303);
+const second=(await seller('seller.php')).match(/listing.php\?id=(\d+)/)[1];
+await seller('listing.php?id='+second,{action:'archive'},303);
+assert.doesNotMatch(await seller('seller.php'),new RegExp(listing.title));
+console.log('Passed accounts, ownership, moderation, listings, checkout, access and sales tests.');
