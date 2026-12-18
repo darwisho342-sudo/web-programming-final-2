@@ -42,8 +42,6 @@ Each person tests their own work and reviews the other branch. Merge shared depe
 
 For the demonstration, publish a Java course as Maya. As Sam, find it by search, open the preview, verify full content is locked and editing is forbidden, then purchase it. Sign out and back in to confirm library access persists.
 
-[Ziad's first task](docs/ziad-catalog.md)
-
 ## Seller and buyer workspace
 
 Sign in as Maya to manage listings. Removing a course archives it so previous purchases and sales records remain valid. Moving a published course to draft hides it from new buyers. Revenue uses the price recorded at purchase.
